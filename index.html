@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Nutri-Guard — Full Macro Tracker</title>
+<style>
+  :root{
+    --bg:#f6f8fb;--card:#fff;--accent:#2563eb;--muted:#6b7280;
+  }
+  *{box-sizing:border-box;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial;}
+  body{margin:0;background:linear-gradient(180deg,#f8fafc,#f0f6ff);color:#072037}
+  .wrap{max-width:1100px;margin:28px auto;padding:18px}
+  header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+  .brand{display:flex;align-items:center;gap:12px;font-weight:700}
+  .logo{width:44px;height:44px;border-radius:10px;background:linear-gradient(90deg,#10b981,#06b6d4);display:flex;align-items:center;justify-content:center;color:#fff;font-size:18px}
+  .card{background:var(--card);border-radius:12px;padding:18px;box-shadow:0 8px 28px rgba(2,6,23,0.06);margin-bottom:14px}
+  h1,h2,h3{margin:0 0 10px 0}
+  .grid{display:grid;gap:12px}
+  .cols-2{grid-template-columns:repeat(2,1fr)}
+  .cols-3{grid-template-columns:repeat(3,1fr)}
+  label{display:block;font-weight:600;font-size:13px;color:#081028;margin-bottom:6px}
+  input,select,button{width:100%;padding:10px;border-radius:8px;border:1px solid #e6eef6;background:#fff}
+  .actions{display:flex;gap:10px;justify-content:flex-end;margin-top:12px}
+  .btn{background:var(--accent);color:#fff;padding:10px 14px;border-radius:10px;border:none;cursor:pointer;font-weight:700}
+  .btn.ghost{background:transparent;border:1px solid #e6eef6;color:#0f172a}
+  .small{font-size:13px;color:var(--muted)}
+  .goals{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+  .goal{flex:1;min-width:140px;background:linear-gradient(180deg,#ffffff,#fbfdff);padding:12px;border-radius:10px;border:1px solid #f1f5f9;text-align:center}
+  .big{font-weight:800;font-size:20px}
+  .ate-list{margin-top:12px;display:flex;flex-direction:column;gap:8px;max-height:360px;overflow:auto}
+  .ate-item{display:flex;justify-content:space-between;align-items:center;padding:10px;border-radius:10px;border:1px solid #f1f5f9;background:#fff}
+  .muted{color:var(--muted)}
+  .note{font-size:13px;color:#334155;margin-top:8px}
+  .autocomplete-list{position:relative}
+  .suggestions{position:absolute;left:0;right:0;background:#fff;border:1px solid #e6eef6;border-radius:8px;margin-top:6px;z-index:20;max-height:200px;overflow:auto}
+  .suggestion{padding:8px 10px;border-bottom:1px solid #f3f6fb;cursor:pointer}
+  .suggestion:last-child{border-bottom:0}
+  .suggestion:hover{background:#f8fafc}
+  footer{margin-top:18px;text-align:center;color:var(--muted)}
+  @media(min-width:980px){ .layout{display:grid;grid-template-columns:360px 1fr;gap:16px} }
+  .nut-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:10px}
+  .nut{background:#fafcff;border-radius:8px;padding:8px;text-align:center;border:1px solid #eef4ff}
+  .nut small{display:block;color:var(--muted);font-size:12px}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand"><div class="logo">NG</div>
+        <div><div style="font-size:18px">Nutri-Guard</div><div class="small">Full macro & fiber demo</div></div>
+      </div>
+      <div class="small muted">Offline demo — quick profile → tracker</div>
+    </header>
+
+    <div class="layout">
+      <!-- PROFILE -->
+      <section class="card" id="profileCard">
+        <h2>Profile</h2>
+        <p class="small muted">Enter basic details to compute daily targets</p>
+
+        <div class="grid cols-2" style="margin-top:12px">
+          <div>
+            <label>Gender</label>
+            <select id="gender">
+              <option value="male">Male</option>
+              <option value="female">Female</option>
+            </select>
+          </div>
+          <div>
+            <label>Age (yrs)</label>
+            <input id="age" type="number" min="10" value="25"/>
+          </div>
+
+          <div>
+            <label>Height (cm)</label>
+            <input id="height" type="number" min="50" value="170"/>
+          </div>
+          <div>
+            <label>Weight (kg)</label>
+            <input id="weight" type="number" min="20" value="70"/>
+          </div>
+
+          <div style="grid-column:1/-1">
+            <label>Activity</label>
+            <select id="activity">
+              <option value="sedentary">Sedentary (little/no exercise)</option>
+              <option value="light">Light (1-3 days/week)</option>
+              <option value="moderate" selected>Moderate (3-5 days/week)</option>
+              <option value="active">Active (6-7 days/week)</option>
+              <option value="veryActive">Very Active</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button id="btnNext" class="btn">Next → Calculate Needs</button>
+        </div>
+      </section>
+
+      <!-- TRACKER -->
+      <section class="card" id="trackerCard" style="display:none">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <h2>Tracker</h2>
+            <div class="small muted">Type a food (idli, dosa, vada...) and add. Dataset built-in.</div>
+          </div>
+          <div><button id="btnBack" class="btn ghost">← Back</button></div>
+        </div>
+
+        <div class="goals" style="margin-top:12px">
+          <div class="goal"><div class="small muted">Calories goal</div><div id="goalCal" class="big">—</div></div>
+          <div class="goal"><div class="small muted">Protein goal</div><div id="goalProt" class="big">— g</div></div>
+          <div class="goal"><div class="small muted">Carbs goal</div><div id="goalCarb" class="big">— g</div></div>
+          <div class="goal"><div class="small muted">Fat goal</div><div id="goalFat" class="big">— g</div></div>
+          <div class="goal"><div class="small muted">Fiber goal</div><div id="goalFiber" class="big">— g</div></div>
+        </div>
+
+        <div style="margin-top:14px" class="card">
+          <h3 style="margin-top:0">Add food</h3>
+
+          <div style="display:flex;gap:10px;align-items:center">
+            <div style="flex:1" class="autocomplete-list">
+              <label class="small">Food name</label>
+              <input id="foodSearch" placeholder="Start typing: idli, dosa, vada..." autocomplete="off"/>
+              <div id="suggestions" class="suggestions" style="display:none"></div>
+            </div>
+
+            <div style="width:110px">
+              <label class="small">Quantity</label>
+              <input id="foodQty" type="number" min="0.25" step="0.25" value="1"/>
+            </div>
+
+            <div style="align-self:end">
+              <button id="btnAddFood" class="btn">Add</button>
+            </div>
+          </div>
+
+          <div class="note">Tip: press a suggestion or type full name then Add.</div>
+        </div>
+
+        <div style="margin-top:14px">
+          <h3 style="margin-bottom:8px">Totals & Remaining</h3>
+
+          <div class="nut-grid">
+            <div class="nut"><small>Calories</small><div id="sumCal" class="big">0</div><small class="muted">kcal</small></div>
+            <div class="nut"><small>Protein</small><div id="sumProt" class="big">0 g</div></div>
+            <div class="nut"><small>Carbs</small><div id="sumCarb" class="big">0 g</div></div>
+            <div class="nut"><small>Fat</small><div id="sumFat" class="big">0 g</div></div>
+            <div class="nut"><small>Fiber</small><div id="sumFiber" class="big">0 g</div></div>
+          </div>
+
+          <div style="margin-top:12px" id="remainingBlock" class="card">
+            <h4 style="margin:0 0 8px 0">Remaining (goal − eaten)</h4>
+            <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:10px">
+              <div class="nut"><small>Calories</small><div id="remCal" class="big">—</div></div>
+              <div class="nut"><small>Protein</small><div id="remProt" class="big">— g</div></div>
+              <div class="nut"><small>Carbs</small><div id="remCarb" class="big">— g</div></div>
+              <div class="nut"><small>Fat</small><div id="remFat" class="big">— g</div></div>
+              <div class="nut"><small>Fiber</small><div id="remFiber" class="big">— g</div></div>
+            </div>
+          </div>
+        </div>
+
+        <div style="margin-top:14px">
+          <h3 style="margin-bottom:8px">What you ate</h3>
+          <div id="ateList" class="ate-list"></div>
+        </div>
+
+      </section>
+    </div>
+
+    <footer class="small muted">Local demo — dataset includes common Indian foods (idli, dosa, vada, sambar, rice, chapati, etc.)</footer>
+  </div>
+
+<script>
+/* ======== DATASET (expanded) ======== */
+const nutritionDB = {
+  'dosa':{calories:168,protein:3.9,carbs:28.6,fat:3.7,fiber:1.2},
+  'idli':{calories:58,protein:2.1,carbs:11.8,fat:0.4,fiber:0.8},
+  'vada':{calories:193,protein:4.8,carbs:18.5,fat:11.2,fiber:2.1},
+  'sambar':{calories:120,protein:3.8,carbs:18.5,fat:4.2,fiber:4.8},
+  'rice':{calories:195,protein:4.0,carbs:42.3,fat:0.5,fiber:0.6},
+  'chapati':{calories:120,protein:3.6,carbs:21.4,fat:2.5,fiber:2.8},
+  'paratha':{calories:258,protein:5.2,carbs:32.5,fat:11.8,fiber:2.2},
+  'biryani':{calories:435,protein:12.8,carbs:63.5,fat:14.3,fiber:2.7},
+  'dal':{calories:172,protein:13.2,carbs:27.3,fat:2.3,fiber:11.7},
+  'paneer':{calories:265,protein:18.3,carbs:1.2,fat:20.8,fiber:0},
+  'butter chicken':{calories:352,protein:18.8,carbs:12.9,fat:25.2,fiber:1.8},
+  'chole':{calories:246,protein:13.4,carbs:41.1,fat:3.9,fiber:11.4},
+  'poha':{calories:237,protein:4.2,carbs:48.8,fat:2.7,fiber:2.3},
+  'egg':{calories:78,protein:6.3,carbs:0.6,fat:5.3,fiber:0},
+  'apple':{calories:95,protein:0.5,carbs:25,fat:0.3,fiber:4.4},
+  'banana':{calories:105,protein:1.3,carbs:27,fat:0.4,fiber:3.1},
+  'mango':{calories:135,protein:1.8,carbs:35,fat:0.9,fiber:3.7},
+  'chicken breast':{calories:165,protein:31,carbs:0,fat:3.6,fiber:0},
+  'milk':{calories:149,protein:7.7,carbs:11.7,fat:7.9,fiber:0},
+  'burger':{calories:295,protein:15.8,carbs:28.5,fat:12.8,fiber:2.1},
+  'pizza':{calories:285,protein:12.2,carbs:35.6,fat:10.5,fiber:2.5},
+  'samosa':{calories:262,protein:4.8,carbs:28.5,fat:14.2,fiber:2.5}
+};
+
+/* ======== UI refs ======== */
+const profileCard = document.getElementById('profileCard');
+const trackerCard = document.getElementById('trackerCard');
+const btnNext = document.getElementById('btnNext');
+const btnBack = document.getElementById('btnBack');
+
+const goalCal = document.getElementById('goalCal');
+const goalProt = document.getElementById('goalProt');
+const goalCarb = document.getElementById('goalCarb');
+const goalFat = document.getElementById('goalFat');
+const goalFiber = document.getElementById('goalFiber');
+
+const sumCal = document.getElementById('sumCal');
+const sumProt = document.getElementById('sumProt');
+const sumCarb = document.getElementById('sumCarb');
+const sumFat = document.getElementById('sumFat');
+const sumFiber = document.getElementById('sumFiber');
+
+const remCal = document.getElementById('remCal');
+const remProt = document.getElementById('remProt');
+const remCarb = document.getElementById('remCarb');
+const remFat = document.getElementById('remFat');
+const remFiber = document.getElementById('remFiber');
+
+const foodSearch = document.getElementById('foodSearch');
+const suggestionsWrap = document.getElementById('suggestions');
+const foodQty = document.getElementById('foodQty');
+const btnAddFood = document.getElementById('btnAddFood');
+const ateList = document.getElementById('ateList');
+
+/* ======== state ======== */
+let dailyNeeds = null;
+let eaten = [];
+
+/* ======== calculations ======== */
+function computeDailyNeeds() {
+  const age = Number(document.getElementById('age').value) || 25;
+  const weight = Number(document.getElementById('weight').value) || 70;
+  const height = Number(document.getElementById('height').value) || 170;
+  const gender = document.getElementById('gender').value || 'male';
+  const activity = document.getElementById('activity').value || 'moderate';
+
+  const bmr = (10 * weight) + (6.25 * height) - (5 * age) + (gender === 'male' ? 5 : -161);
+  const multipliers = { sedentary:1.2, light:1.375, moderate:1.55, active:1.725, veryActive:1.9 };
+  const tdee = Math.round(bmr * (multipliers[activity] || 1.55));
+
+  // protein grams by weight (1.6 g/kg recommended)
+  const proteinGrams = Math.round(weight * 1.6);
+
+  // fat: 25% of calories
+  const fatCalories = Math.round(tdee * 0.25);
+  const fatGrams = Math.round(fatCalories / 9);
+
+  // carbs: remaining calories -> grams
+  const proteinCalories = proteinGrams * 4;
+  const carbCalories = Math.max(0, tdee - proteinCalories - fatCalories);
+  const carbGrams = Math.round(carbCalories / 4);
+
+  // fiber simple target (AI/WHO-ish): 25g female / 38g male
+  const fiberTarget = (gender === 'male') ? 38 : 25;
+
+  dailyNeeds = {
+    calories: tdee,
+    protein: proteinGrams,
+    carbs: carbGrams,
+    fat: fatGrams,
+    fiber: fiberTarget
+  };
+
+  // UI update
+  goalCal.textContent = dailyNeeds.calories;
+  goalProt.textContent = dailyNeeds.protein + ' g';
+  goalCarb.textContent = dailyNeeds.carbs + ' g';
+  goalFat.textContent = dailyNeeds.fat + ' g';
+  goalFiber.textContent = dailyNeeds.fiber + ' g';
+}
+
+/* ======== tracking ======== */
+function addEatenByName(name, qty) {
+  const key = name.toLowerCase().trim();
+  const nut = nutritionDB[key] || { calories: 0, protein: 0, carbs: 0, fat: 0, fiber: 0 };
+  const item = {
+    name: key,
+    qty: Number(qty) || 1,
+    calories: Number(nut.calories) || 0,
+    protein: Number(nut.protein) || 0,
+    carbs: Number(nut.carbs) || 0,
+    fat: Number(nut.fat) || 0,
+    fiber: Number(nut.fiber) || 0
+  };
+  eaten.push(item);
+  renderEaten();
+  updateTotals();
+}
+
+function renderEaten() {
+  ateList.innerHTML = '';
+  eaten.forEach((it, idx) => {
+    const el = document.createElement('div');
+    el.className = 'ate-item';
+    el.innerHTML = `
+      <div>
+        <strong>${escapeHTML(it.name)}</strong>
+        <div class="small muted">${it.qty} × serving</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <div style="min-width:120px;text-align:right">
+          ${Math.round(it.calories * it.qty)} kcal<br/>
+          ${((it.protein * it.qty)||0).toFixed(1)} g P • ${((it.carbs * it.qty)||0).toFixed(1)} g C • ${((it.fat * it.qty)||0).toFixed(1)} g F • ${((it.fiber * it.qty)||0).toFixed(1)} g Fib
+        </div>
+        <button data-i="${idx}" class="btn ghost" style="padding:6px 8px">Remove</button>
+      </div>
+    `;
+    ateList.appendChild(el);
+  });
+
+  // attach removers
+  Array.from(ateList.querySelectorAll('button[data-i]')).forEach(b => {
+    b.onclick = e => {
+      const i = Number(e.target.dataset.i);
+      eaten.splice(i, 1);
+      renderEaten();
+      updateTotals();
+    };
+  });
+}
+
+function updateTotals() {
+  const totals = eaten.reduce((acc, it) => {
+    const q = Number(it.qty) || 1;
+    acc.cal += (Number(it.calories) || 0) * q;
+    acc.prot += (Number(it.protein) || 0) * q;
+    acc.carb += (Number(it.carbs) || 0) * q;
+    acc.fat += (Number(it.fat) || 0) * q;
+    acc.fiber += (Number(it.fiber) || 0) * q;
+    return acc;
+  }, { cal:0, prot:0, carb:0, fat:0, fiber:0 });
+
+  sumCal.textContent = Math.round(totals.cal);
+  sumProt.textContent = totals.prot.toFixed(1) + ' g';
+  sumCarb.textContent = totals.carb.toFixed(1) + ' g';
+  sumFat.textContent = totals.fat.toFixed(1) + ' g';
+  sumFiber.textContent = totals.fiber.toFixed(1) + ' g';
+
+  if (dailyNeeds) {
+    const remC = Math.round(dailyNeeds.calories - totals.cal);
+    const remP = Math.round(dailyNeeds.protein - totals.prot);
+    const remCarbV = Math.round(dailyNeeds.carbs - totals.carb);
+    const remFatV = Math.round(dailyNeeds.fat - totals.fat);
+    const remFiberV = Math.round(dailyNeeds.fiber - totals.fiber);
+
+    remCal.textContent = (remC >= 0 ? remC : '+' + Math.abs(remC));
+    remProt.textContent = (remP >= 0 ? remP + ' g' : '+' + Math.abs(remP) + ' g');
+    remCarb.textContent = (remCarbV >= 0 ? remCarbV + ' g' : '+' + Math.abs(remCarbV) + ' g');
+    remFat.textContent = (remFatV >= 0 ? remFatV + ' g' : '+' + Math.abs(remFatV) + ' g');
+    remFiber.textContent = (remFiberV >= 0 ? remFiberV + ' g' : '+' + Math.abs(remFiberV) + ' g');
+  } else {
+    remCal.textContent = '—'; remProt.textContent = '— g'; remCarb.textContent = '— g'; remFat.textContent = '— g'; remFiber.textContent = '— g';
+  }
+}
+
+/* ======== autocomplete ======== */
+const dbKeys = Object.keys(nutritionDB).sort();
+function updateSuggestions(q) {
+  const ql = (q || '').trim().toLowerCase();
+  if (!ql) { suggestionsWrap.style.display = 'none'; return; }
+  const matches = dbKeys.filter(k => k.includes(ql)).slice(0, 12);
+  if (!matches.length) { suggestionsWrap.style.display = 'none'; return; }
+  suggestionsWrap.innerHTML = matches.map(m => `<div class="suggestion" data-val="${escapeHTML(m)}">${escapeHTML(m)}</div>`).join('');
+  suggestionsWrap.style.display = 'block';
+  suggestionsWrap.querySelectorAll('.suggestion').forEach(el => el.onclick = () => {
+    foodSearch.value = el.dataset.val;
+    suggestionsWrap.style.display = 'none';
+    foodQty.focus();
+  });
+}
+
+/* ======== helpers/events ======== */
+function escapeHTML(s){ return String(s||'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[m]); }
+
+btnNext.onclick = () => {
+  computeDailyNeeds();
+  profileCard.style.display = 'none';
+  trackerCard.style.display = 'block';
+  updateTotals();
+};
+
+btnBack.onclick = () => { trackerCard.style.display = 'none'; profileCard.style.display = 'block'; };
+
+foodSearch.addEventListener('input', (e) => updateSuggestions(e.target.value));
+document.addEventListener('click', (e) => { if (!e.target.closest('.autocomplete-list')) suggestionsWrap.style.display = 'none'; });
+
+btnAddFood.onclick = () => {
+  const name = foodSearch.value.trim();
+  const qty = Number(foodQty.value) || 1;
+  if (!name) { alert('Type a food name or pick a suggestion.'); return; }
+  addEatenByName(name, qty);
+  foodSearch.value = ''; foodQty.value = '1'; suggestionsWrap.style.display = 'none';
+};
+
+foodSearch.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); btnAddFood.click(); } });
+
+/* init defaults */
+computeDailyNeeds();
+updateTotals();
+</script>
+</body>
+</html>
+
